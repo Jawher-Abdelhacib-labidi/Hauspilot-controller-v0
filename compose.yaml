@@ -1,0 +1,43 @@
+# Controller only. Home Assistant (decision D1) and Mosquitto (D4) are NOT deployed here yet:
+# the commented blocks are the PDF's proposed Option A, to enable at M6 once D1 is decided.
+services:
+  controller:
+    build: .
+    ports: ["8001:8000"]            # Swagger UI at http://localhost:8001/docs
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////app/data/controller.db
+      CONTROLLER_ID: ${CONTROLLER_ID:-local-dev-controller}
+      ENVIRONMENT: ${ENVIRONMENT:-development}     # simulator routes exist only in development
+      # --- uncomment at M6 / M5 (secrets belong in .env or Docker secrets, never in git):
+      # HA_BASE_URL: http://homeassistant:8123
+      # HA_TOKEN: ${HA_TOKEN}
+      # CLOUD_BASE_URL: ${CLOUD_BASE_URL}
+      # CLOUD_CREDENTIAL: ${CLOUD_CREDENTIAL}
+    env_file:
+      - path: .env
+        required: false             # needs Docker Compose >= 2.24
+    volumes:
+      - controller_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  # homeassistant:                  # Option A (D1): HA Container, no add-ons
+  #   image: ghcr.io/home-assistant/home-assistant:stable
+  #   volumes: [ha_config:/config]
+  #   restart: unless-stopped
+  #   # devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]   # Zigbee coordinator, if D3 selects Zigbee
+
+  # mosquitto:                      # only if MQTT devices are needed (D4); LAN only, auth on
+  #   image: eclipse-mosquitto
+  #   volumes: [mosquitto_config:/mosquitto/config, mosquitto_data:/mosquitto/data]
+
+volumes:
+  controller_data: {}
+  # ha_config: {}
+  # mosquitto_config: {}
+  # mosquitto_data: {}
