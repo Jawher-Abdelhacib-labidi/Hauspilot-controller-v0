@@ -115,7 +115,7 @@ class MigrationTests(unittest.IsolatedAsyncioTestCase):
     def tables(self):
         con = sqlite3.connect(self.path)
         try:
-            return {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            return {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
         finally:
             con.close()
 
